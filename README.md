@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Link Metadata Preview API (OG Scraper)
 
-## Getting Started
+A robust Next.js backend API that allows you to extract Open Graph metadata (title, description, image, logo, etc.) from any URL. It normalizes the data into a standardized JSON format, making it ideal for link previews in applications (e.g., Flutter apps, sharing extensions).
 
-First, run the development server:
+## 🚀 Features
+
+- **Metadata Extraction**: Scrapes `og:title`, `og:description`, `og:image`, and more.
+- **Fail-safe Fallbacks**: Falls back to standard HTML tags (`<title>`, `meta description`) if OG tags are missing.
+- **Image Analysis**: Calculates image dimensions and size (with a 5MB safety limit).
+- **Redirect Handling**: Follows up to 5 redirects to reach the final destination.
+- **Secure**: Simple token-based authentication via headers.
+- **Standardized Response**: Response structure follows a standardized JSON format.
+
+## 🛠️ Tech Stack
+
+- **Framework**: [Next.js](https://nextjs.org/) (App Router)
+- **HTML Parsing**: [Cheerio](https://cheerio.js.org/)
+- **Image Processing**: `image-size`
+- **Language**: TypeScript
+
+## 📂 Project Structure
+
+```bash
+├── app
+│   └── api
+│       └── preview
+│           └── route.ts    # Main API endpoint handler (GET /api/preview)
+├── lib
+│   ├── auth.ts             # Authentication logic (API Key validation)
+│   ├── metadata.ts         # Core logical: fetching, parsing, and normalizing data
+│   └── types.ts            # TypeScript definitions for the response schema
+├── prd                     # Project requirements and documentation
+├── .env                    # Environment variables (API Keys)
+└── package.json
+```
+
+## 🏁 Getting Started
+
+### 1. Installation
+
+Clone the repository and install dependencies:
+
+```bash
+git clone <repo-url>
+cd og-scrapper
+npm install
+```
+
+### 2. Environment Setup
+
+Create a `.env` file in the root directory and add your API Key:
+
+```env
+API_KEY=your_secure_password_here
+```
+
+### 3. Run Locally
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The API will be available at `http://localhost:3000/api/preview`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🔌 API Reference
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Get Link Preview
 
-## Learn More
+**Endpoint**: `GET /api/preview`
 
-To learn more about Next.js, take a look at the following resources:
+**Query Parameters**:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Parameter | Type   | Required | Description |
+| :-------- | :----- | :------- | :---------- |
+| `url`     | string | Yes      | The target URL to extract metadata from. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Authentication**:
 
-## Deploy on Vercel
+You must provide the API key in one of the following headers:
+- `x-api-key`: `your_secure_password_here`
+- `Authorization`: `Bearer your_secure_password_here`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Response Schema
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The API returns a JSON object containing the normalized metadata.
+
+**Example Request:**
+
+```bash
+curl -H "x-api-key: your_secret_key" "http://localhost:3000/api/preview?url=https://flutter.dev"
+```
+
+**Example Response:**
+
+```json
+{
+  "status": "success",
+  "data": {
+    "lang": "en",
+    "author": null,
+    "title": "Flutter - Build apps for any screen",
+    "publisher": "flutter.dev",
+    "image": {
+      "url": "https://storage.googleapis.com/cms-storage-bucket/704dd....png",
+      "type": "png",
+      "size": 9625,
+      "height": 461,
+      "width": 937,
+      "size_pretty": "9.63 kB"
+    },
+    "date": null,
+    "url": "https://flutter.dev/",
+    "description": "Flutter transforms the entire app development process. Build, test, and deploy beautiful mobile, web, desktop, and embedded apps from a single codebase.",
+    "logo": {
+      "url": "https://flutter.dev/favicon.ico",
+      "type": "ico",
+      "size": 15086,
+      "height": 32,
+      "width": 32,
+      "size_pretty": "14.73 kB"
+    }
+  },
+  "statusCode": 200,
+  "redirects": [],
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "max-age=3600"
+  }
+}
+```
+
+### Error Handling
+
+| Status Code | Message | Description |
+| :--- | :--- | :--- |
+| `400` | `Invalid URL` | The `url` parameter is missing. |
+| `401` | `API key required` | Missing or invalid API key. |
+| `500` | `Failed to fetch target URL` | Unable to reach the target URL or other internal error. |
